@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using PowerAssistArmSimulator.ViewModels;
 
 namespace PowerAssistArmSimulator;
@@ -10,31 +9,47 @@ namespace PowerAssistArmSimulator;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private readonly MainViewModel _viewModel;
     private bool _followLog = true;
 
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new MainViewModel();
+
+        _viewModel = new MainViewModel();
+        _viewModel.LogFlushed += OnLogFlushed;
+        DataContext = _viewModel;
     }
 
-    /// <summary>日志更新时：跟随模式自动滚动到最新。</summary>
-    private void LogTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    /// <summary>批量刷新后，跟随模式下滚动到最新一行（每次刷新只滚一次）。</summary>
+    private void OnLogFlushed()
     {
-        if (sender is not TextBox tb)
+        if (!_followLog)
             return;
-        if (_followLog)
-            tb.ScrollToEnd();
+
+        var count = LogListBox.Items.Count;
+        if (count > 0)
+            LogListBox.ScrollIntoView(LogListBox.Items[count - 1]);
     }
 
-    /// <summary>点击日志框：点击末尾（空行）恢复自动滚动，点击其他位置停止滚动。</summary>
-    private void LogTextBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    /// <summary>用户滚动决定是否继续“跟随最新”：滚到末尾恢复跟随，向上翻看时暂停。</summary>
+    private void LogListBox_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (sender is not TextBox tb)
+        if (e.OriginalSource is not ScrollViewer viewer)
             return;
 
-        var idx = tb.GetCharacterIndexFromPoint(e.GetPosition(tb), true);
-        var lastLineStart = tb.Text.LastIndexOf('\n') + 1;
-        _followLog = idx >= lastLineStart;
+        // 内容变化（追加/裁剪）引起的滚动不代表用户想停止跟随。
+        if (e.ExtentHeightChange != 0)
+            return;
+
+        _followLog = viewer.VerticalOffset >= viewer.ScrollableHeight - 1;
+        _viewModel.IsLogFollowEnabled = _followLog;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _viewModel.LogFlushed -= OnLogFlushed;
+        _viewModel.Dispose();
+        base.OnClosed(e);
     }
 }

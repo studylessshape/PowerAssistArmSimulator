@@ -146,22 +146,34 @@
             </GroupBox>
         </Grid>
 
-        <!--  底部日志  -->
-        <GroupBox
-            Grid.Row="2"
-            Margin="0,8,0,0"
-            Header="通讯日志">
-            <TextBox
-                x:Name="LogTextBox"
+        <!--  底部日志：虚拟化列表，追加成本与总行数无关，高频通讯也不会卡住界面  -->
+        <GroupBox Grid.Row="2" Margin="0,8,0,0">
+            <GroupBox.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Text="通讯日志" />
+                    <Button
+                        Margin="12,0,0,0"
+                        Padding="8,1"
+                        Command="{Binding CopyLogCommand}"
+                        Content="复制" />
+                    <Button
+                        Margin="6,0,0,0"
+                        Padding="8,1"
+                        Command="{Binding ClearLogCommand}"
+                        Content="清空" />
+                </StackPanel>
+            </GroupBox.Header>
+            <ListBox
+                x:Name="LogListBox"
                 Height="180"
+                BorderThickness="0"
                 FontFamily="Consolas"
                 FontSize="12"
-                HorizontalScrollBarVisibility="Auto"
-                IsReadOnly="True"
-                PreviewMouseLeftButtonDown="LogTextBox_PreviewMouseLeftButtonDown"
-                Text="{Binding LogText}"
-                TextChanged="LogTextBox_TextChanged"
-                VerticalScrollBarVisibility="Auto" />
+                ItemsSource="{Binding LogLines}"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                ScrollViewer.ScrollChanged="LogListBox_ScrollChanged"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                VirtualizingPanel.VirtualizationMode="Recycling" />
         </GroupBox>
     </Grid>
 </Window>
